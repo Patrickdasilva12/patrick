@@ -11,8 +11,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { org, role, user, memberships } = await getCurrentOrg();
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[240px_1fr]">
-      <aside className="bg-muted/40 flex flex-col gap-4 border-b p-4 md:min-h-dvh md:border-r md:border-b-0">
+    <div className="min-h-dvh md:grid md:grid-cols-[240px_1fr] print:block">
+      <aside className="bg-muted/40 flex flex-col gap-4 border-b p-4 md:min-h-dvh md:border-r md:border-b-0 print:hidden">
         <div className="flex items-center justify-between">
           <Logo href="/dashboard" />
           <form action={signOutAction} className="md:hidden">
