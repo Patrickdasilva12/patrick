@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard, ready: true },
   { href: "/produtos", label: "Produtos", icon: Package, ready: true },
-  { href: "/entrada", label: "Entrada", icon: ArrowDownToLine, ready: false },
-  { href: "/saida", label: "Saída", icon: ArrowUpFromLine, ready: false },
+  { href: "/entrada", label: "Entrada", icon: ArrowDownToLine, ready: true },
+  { href: "/saida", label: "Saída", icon: ArrowUpFromLine, ready: true },
   { href: "/validades", label: "Validades", icon: CalendarClock, ready: false },
   { href: "/compras", label: "Compras", icon: ShoppingCart, ready: false },
 ];

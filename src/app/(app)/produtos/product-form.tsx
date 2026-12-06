@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useFormAction } from "@/hooks/use-form-action";
 import { Field } from "@/components/app/field";
 import { SubmitButton } from "@/components/app/submit-button";
 import { ScanButton } from "@/components/app/barcode-scanner";
@@ -23,7 +24,7 @@ type Props = {
 const selectCls = "border-input h-9 w-full rounded-md border bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] md:text-sm";
 
 export function ProductForm({ action, defaults = {}, options, submitLabel }: Props) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, onSubmit, pending] = useFormAction<FormState>(action, {});
   const v = state.values;
   const e = state.fieldErrors;
   const [barcode, setBarcode] = useState(v?.barcode ?? defaults.barcode ?? "");
@@ -31,7 +32,7 @@ export function ProductForm({ action, defaults = {}, options, submitLabel }: Pro
   const [newSupplier, setNewSupplier] = useState(false);
 
   return (
-    <form action={formAction} className="grid max-w-2xl gap-5" noValidate>
+    <form onSubmit={onSubmit} className="grid max-w-2xl gap-5" noValidate>
       <Field label="Nome do produto" name="name" defaultValue={v?.name ?? defaults.name} errors={e?.name} placeholder="Ex.: Leite integral 1L" required autoFocus />
 
       <div className="grid gap-2">
@@ -90,7 +91,7 @@ export function ProductForm({ action, defaults = {}, options, submitLabel }: Pro
       </fieldset>
 
       <div>
-        <SubmitButton pendingText="Salvando…">{submitLabel}</SubmitButton>
+        <SubmitButton pending={pending} pendingText="Salvando…">{submitLabel}</SubmitButton>
       </div>
     </form>
   );

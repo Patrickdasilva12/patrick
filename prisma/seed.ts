@@ -69,7 +69,7 @@ async function main() {
         data: {
           orgId: org.id, productId: product.id, userId: user.id, type: "OUT",
           quantity: D(unit === "kg" ? 0.4 : 2), reason: "Venda (histórico seed)",
-          createdAt: addDays(today, -i),
+          createdAt: new Date(addDays(today, -i).getTime() + 15 * 3600_000), // 12h em Brasília
         },
       });
     }
