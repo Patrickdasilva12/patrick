@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertOctagon, AlertTriangle, CalendarClock, Clock, PackageX, ShoppingCart, TrendingDown, Wallet } from "lucide-react";
+import { AlertOctagon, AlertTriangle, Bell, CalendarClock, Clock, PackageX, ShoppingCart, TrendingDown, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatTile } from "@/components/app/stat-tile";
@@ -8,6 +8,11 @@ import { ExpiryBadge } from "@/components/app/expiry-badge";
 import { formatMoney, formatQty } from "@/lib/format";
 import { getCurrentOrg } from "@/lib/tenant";
 import { getDashboard } from "@/services/dashboard.service";
+import { SubmitButton } from "@/components/app/submit-button";
+import { markAlertsReadAction } from "./actions";
+
+const ALERT_ICON = { EXPIRED: AlertOctagon, EXPIRING: Clock, LOW_STOCK: ShoppingCart, REORDER: ShoppingCart } as const;
+const ALERT_COLOR = { EXPIRED: "#dc3c3d", EXPIRING: "#f18a59", LOW_STOCK: "#2370cd", REORDER: "#2370cd" } as const;
 
 export const metadata = { title: "Painel" };
 
@@ -34,6 +39,33 @@ export default async function DashboardPage() {
         <h1 className="text-2xl font-bold tracking-tight">Painel</h1>
         <p className="text-muted-foreground text-sm">{org.name} · hoje, {new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" }).format(d.today)}</p>
       </header>
+
+      {d.unreadAlerts.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div className="space-y-1.5">
+              <CardTitle className="flex items-center gap-2"><Bell className="size-4" /> Alertas novos</CardTitle>
+              <CardDescription>Gerados pela verificação automática diária.</CardDescription>
+            </div>
+            <form action={markAlertsReadAction}>
+              <SubmitButton variant="outline" size="sm" pendingText="…">Marcar como lidos</SubmitButton>
+            </form>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {d.unreadAlerts.map((a) => {
+                const Icon = ALERT_ICON[a.type];
+                return (
+                  <li key={a.id} className="flex items-start gap-2 text-sm">
+                    <Icon className="mt-0.5 size-4 shrink-0" style={{ color: ALERT_COLOR[a.type] }} aria-hidden />
+                    {a.refId ? <Link href={`/produtos/${a.refId}`} className="hover:underline">{a.message}</Link> : <span>{a.message}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <section aria-label="Validades" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Vencidos" value={n(s.expired)} sub={s.expired ? `${formatMoney(s.expiredValue)} parado` : "Nenhum lote vencido"} icon={AlertOctagon} status={s.expired ? "critical" : "good"} href="/validades#expired" />
