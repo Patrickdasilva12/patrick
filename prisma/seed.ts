@@ -1,6 +1,7 @@
 // Dados de demonstração: npm run db:seed
 import { PrismaClient, Prisma } from "@prisma/client";
 import { addDays, todayInTz } from "../src/lib/dates";
+import { hashPassword } from "../src/lib/password";
 
 const db = new PrismaClient();
 const D = (n: number | string) => new Prisma.Decimal(n);
@@ -16,8 +17,8 @@ async function main() {
 
   const user = await db.user.upsert({
     where: { email: "demo@estoquevivo.com" },
-    update: {},
-    create: { email: "demo@estoquevivo.com", name: "Usuário Demo" },
+    update: { passwordHash: await hashPassword("demo12345") },
+    create: { email: "demo@estoquevivo.com", name: "Usuário Demo", passwordHash: await hashPassword("demo12345") },
   });
   await db.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });
 
@@ -80,6 +81,7 @@ async function main() {
     db.movement.count({ where: { orgId: org.id } }),
   ]);
   console.log(`✔ Seed ok: org "${org.name}", ${counts[0]} produtos, ${counts[1]} lotes, ${counts[2]} movimentações`);
+  console.log("  Login demo: demo@estoquevivo.com / demo12345");
 }
 
 main()
