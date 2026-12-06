@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseDecimalInput } from "./format";
 
 export const emailSchema = z
   .string({ error: "Informe o e-mail" })
@@ -36,3 +37,27 @@ export type FormState = {
   fieldErrors?: Record<string, string[] | undefined>;
   values?: Record<string, string>;
 };
+
+// ─────────────────────────── Produtos ───────────────────────────
+
+const emptyToUndef = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
+/** Número decimal vindo de formulário (aceita vírgula). */
+export const decimalField = (msg = "Número inválido") =>
+  z.preprocess(parseDecimalInput, z.number({ error: msg }).finite(msg));
+
+export const UNITS = ["un", "kg", "g", "L", "ml", "cx", "pct", "fd", "dz", "m"] as const;
+
+export const productSchema = z.object({
+  name: z.string().trim().min(2, "Informe o nome do produto").max(120),
+  barcode: z.preprocess(emptyToUndef, z.string().trim().max(64).regex(/^[0-9A-Za-z-]+$/, "Código inválido").optional()),
+  category: z.preprocess(emptyToUndef, z.string().trim().max(60).optional()),
+  unit: z.enum(UNITS, { error: "Unidade inválida" }).default("un"),
+  minStock: decimalField().pipe(z.number().min(0, "Não pode ser negativo")).default(0),
+  autoMinStock: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
+  leadTimeDays: z.preprocess(emptyToUndef, z.coerce.number({ error: "Número inválido" }).int("Use dias inteiros").min(0).max(365).default(7)),
+  supplierId: z.preprocess(emptyToUndef, z.string().optional()),
+  newSupplierName: z.preprocess(emptyToUndef, z.string().trim().min(2).max(80).optional()),
+});
+
+export type ProductInput = z.infer<typeof productSchema>;

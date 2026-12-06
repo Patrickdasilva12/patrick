@@ -38,3 +38,16 @@ describe("password", () => {
     expect(await verifyPassword("errada", h)).toBe(false);
   });
 });
+
+describe("productSchema", () => {
+  it("aceita vírgula decimal e checkbox", async () => {
+    const { productSchema } = await import("./validators");
+    const r = productSchema.parse({ name: "Queijo", unit: "kg", minStock: "1,5", autoMinStock: "on", leadTimeDays: "5", barcode: "", supplierId: "" });
+    expect(r).toMatchObject({ minStock: 1.5, autoMinStock: true, leadTimeDays: 5, barcode: undefined, supplierId: undefined });
+  });
+  it("rejeita estoque mínimo negativo e unidade inválida", async () => {
+    const { productSchema } = await import("./validators");
+    expect(productSchema.safeParse({ name: "X1", unit: "un", minStock: "-1" }).success).toBe(false);
+    expect(productSchema.safeParse({ name: "X1", unit: "caixa" }).success).toBe(false);
+  });
+});

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // `ready: false` = tela de uma etapa futura (aparece desabilitada)
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard, ready: true },
-  { href: "/produtos", label: "Produtos", icon: Package, ready: false },
+  { href: "/produtos", label: "Produtos", icon: Package, ready: true },
   { href: "/entrada", label: "Entrada", icon: ArrowDownToLine, ready: false },
   { href: "/saida", label: "Saída", icon: ArrowUpFromLine, ready: false },
   { href: "/validades", label: "Validades", icon: CalendarClock, ready: false },
