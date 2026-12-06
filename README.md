@@ -85,7 +85,7 @@ src/
 
 1. Crie o banco no Supabase ou no Neon e copie a URL de conexão.
 2. Importe o repositório na Vercel e configure as variáveis acima.
-3. Mude o comando de build para `prisma migrate deploy && next build`.
+3. Não precisa mudar o comando de build: o script `vercel-build` do package.json já roda `prisma migrate deploy` antes do `next build`.
 4. O `vercel.json` já agenda a rotina diária para as 09:00 UTC (06:00 em Brasília). A Vercel envia o `CRON_SECRET` sozinha.
 
 ## Próximos passos (fase 2)
