@@ -1,103 +1,64 @@
-import Image from "next/image";
+import { Bell, CalendarClock, PackageCheck, ShoppingCart } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { db } from "@/lib/db";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+const features = [
+  { icon: CalendarClock, title: "Validades sob controle", text: "Alertas com 30, 15, 7 e 1 dia de antecedência." },
+  { icon: PackageCheck, title: "FEFO automático", text: "A saída consome primeiro o lote que vence antes." },
+  { icon: ShoppingCart, title: "Lista de compras sozinha", text: "Estoque mínimo calculado pelo consumo real." },
+  { icon: Bell, title: "Avisos por e-mail", text: "Resumo diário do que precisa de atenção." },
+];
+
+async function dbStatus() {
+  try {
+    const [orgs, products, lots] = await Promise.all([db.organization.count(), db.product.count(), db.lot.count()]);
+    return { ok: true as const, orgs, products, lots };
+  } catch {
+    return { ok: false as const };
+  }
+}
+
+export default async function Home() {
+  const status = await dbStatus();
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-12">
+      <header className="space-y-3">
+        <Badge variant="secondary">Etapa 1 · setup + Prisma</Badge>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">EstoqueVivo</h1>
+        <p className="text-muted-foreground text-lg">Nunca mais perca produto vencido nem fique sem estoque.</p>
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Status do banco</CardTitle>
+          <CardDescription>Verificação da conexão com o PostgreSQL via Prisma.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {status.ok ? (
+            <p className="text-sm">
+              <span className="font-medium text-green-600">● Conectado</span> · {status.orgs} empresa(s), {status.products} produto(s), {status.lots} lote(s)
+            </p>
+          ) : (
+            <p className="text-sm text-red-600">● Sem conexão. Confira o DATABASE_URL e rode <code>npm run db:migrate</code>.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        {features.map(({ icon: Icon, title, text }) => (
+          <Card key={title}>
+            <CardHeader>
+              <Icon className="size-6 text-muted-foreground" />
+              <CardTitle>{title}</CardTitle>
+              <CardDescription>{text}</CardDescription>
+            </CardHeader>
+          </Card>
+        ))}
+      </section>
+    </main>
   );
 }

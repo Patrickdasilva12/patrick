@@ -1,0 +1,236 @@
+// EstoqueVivo: schema do banco
+// Regra de ouro: toda tabela de negócio tem orgId e toda consulta filtra por ele.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Auth.js ───────────────────────────
+
+model User {
+  id            String       @id @default(cuid())
+  name          String?
+  email         String       @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  phone         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+  movements     Movement[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─────────────────────────── Empresa ───────────────────────────
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  plan        Plan         @default(FREE)
+  alertDays   Int[]        @default([30, 15, 7, 1])
+  timezone    String       @default("America/Sao_Paulo")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+  products    Product[]
+  lots        Lot[]
+  movements   Movement[]
+  locations   Location[]
+  suppliers   Supplier[]
+  alerts      Alert[]
+}
+
+model Membership {
+  id        String       @id @default(cuid())
+  orgId     String
+  userId    String
+  role      Role         @default(OPERATOR)
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+}
+
+// ─────────────────────────── Estoque ───────────────────────────
+
+model Product {
+  id           String       @id @default(cuid())
+  orgId        String
+  name         String
+  barcode      String?
+  category     String?
+  unit         String       @default("un")
+  minStock     Decimal      @default(0) @db.Decimal(14, 3)
+  autoMinStock Boolean      @default(true)
+  leadTimeDays Int          @default(7)
+  supplierId   String?
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  supplier     Supplier?    @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  lots         Lot[]
+  movements    Movement[]
+
+  @@unique([orgId, barcode])
+  @@index([orgId, name])
+}
+
+model Lot {
+  id         String       @id @default(cuid())
+  orgId      String
+  productId  String
+  locationId String?
+  code       String?
+  quantity   Decimal      @db.Decimal(14, 3)
+  unitCost   Decimal?     @db.Decimal(14, 4)
+  expiresAt  DateTime?    @db.Date
+  status     LotStatus    @default(ACTIVE)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  location   Location?    @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  movements  Movement[]
+
+  @@index([orgId, status, expiresAt])
+  @@index([productId, status, expiresAt])
+}
+
+model Movement {
+  id        String       @id @default(cuid())
+  orgId     String
+  productId String
+  lotId     String?
+  userId    String?
+  type      MovementType
+  quantity  Decimal      @db.Decimal(14, 3) // sempre positivo; o tipo define o sentido
+  unitCost  Decimal?     @db.Decimal(14, 4)
+  reason    String?
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lot       Lot?         @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, type, createdAt])
+  @@index([productId, type, createdAt])
+}
+
+model Location {
+  id        String       @id @default(cuid())
+  orgId     String
+  name      String
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  lots      Lot[]
+
+  @@unique([orgId, name])
+}
+
+model Supplier {
+  id        String       @id @default(cuid())
+  orgId     String
+  name      String
+  phone     String?
+  email     String?
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  products  Product[]
+
+  @@index([orgId])
+}
+
+model Alert {
+  id        String       @id @default(cuid())
+  orgId     String
+  type      AlertType
+  message   String
+  refId     String? // id do lote ou produto
+  dedupeKey String // evita alerta duplicado: ex. "EXPIRING:<lotId>:7"
+  readAt    DateTime?
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, dedupeKey])
+  @@index([orgId, readAt])
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum Role {
+  OWNER
+  MANAGER
+  OPERATOR
+}
+
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+}
+
+enum LotStatus {
+  ACTIVE
+  EMPTY
+  EXPIRED
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUST
+  LOSS
+  TRANSFER
+}
+
+enum AlertType {
+  EXPIRING
+  EXPIRED
+  LOW_STOCK
+  REORDER
+}
