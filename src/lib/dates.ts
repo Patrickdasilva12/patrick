@@ -40,3 +40,20 @@ export function formatDateBR(d: Date | null | undefined): string {
   if (!d) return "—";
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(d);
 }
+
+/** Deslocamento do fuso em minutos num instante (ex.: São Paulo = -180). */
+export function tzOffsetMinutes(tz: string, at: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" })
+    .formatToParts(at)
+    .find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const m = name.match(/GMT([+-])(\d{2}):?(\d{2})?/);
+  if (!m) return 0;
+  return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+}
+
+/** Instante (UTC) da meia-noite do dia 1º do mês atual, no fuso da empresa. */
+export function startOfMonthInTz(tz: string = APP_TZ, now: Date = new Date()): Date {
+  const ym = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit" }).format(now);
+  const midnightAsUtc = new Date(`${ym}-01T00:00:00.000Z`);
+  return new Date(midnightAsUtc.getTime() - tzOffsetMinutes(tz, midnightAsUtc) * 60_000);
+}

@@ -11,7 +11,7 @@ export const NAV_ITEMS = [
   { href: "/produtos", label: "Produtos", icon: Package, ready: true },
   { href: "/entrada", label: "Entrada", icon: ArrowDownToLine, ready: true },
   { href: "/saida", label: "Saída", icon: ArrowUpFromLine, ready: true },
-  { href: "/validades", label: "Validades", icon: CalendarClock, ready: false },
+  { href: "/validades", label: "Validades", icon: CalendarClock, ready: true },
   { href: "/compras", label: "Compras", icon: ShoppingCart, ready: false },
 ];
 
